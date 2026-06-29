@@ -1,0 +1,61 @@
+import socket
+import sys
+
+# Define the target (localhost is your own computer, which is safe to scan)
+TARGET = "127.0.0.1"
+
+# A list of common ports to check
+# 21: FTP, 22: SSH, 80: HTTP, 443: HTTPS
+PORTS = [21, 22, 80, 443]
+
+def scan_target(target, ports):
+    print(f"\n--- Starting Vulnerability Scan on: {target} ---")
+    
+    for port in ports:
+        try:
+            # Create a socket object
+            # AF_INET = IPv4, SOCK_STREAM = TCP
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            
+            # Set a timeout so the script doesn't hang forever on closed ports
+            s.settimeout(1.0)
+            
+            # Attempt to connect to the target IP and port
+            result = s.connect_ex((target, port))
+            
+            if result == 0:
+                print(f"[+] Port {port} is OPEN")
+                
+                # Try to grab the service banner (software version)
+                try:
+                    # Send a basic request if needed, or just receive the welcome banner
+                    if port == 80 or port == 443:
+                        s.sendall(b"HEAD / HTTP/1.1\r\nHost: localhost\r\n\r\n")
+                    
+                    banner = s.recv(1024).decode('utf-8', errors='ignore').strip()
+                    if banner:
+                        print(f"    └── Banner/Version: {banner}")
+                    else:
+                        print("    └── Banner: Open, but no banner returned.")
+                except Exception:
+                    print("    └── Banner: Could not retrieve version info.")
+            else:
+                # Port is closed or filtered
+                pass
+                
+            s.close()
+            
+        except KeyboardInterrupt:
+            print("\nExiting script...")
+            sys.exit()
+        except socket.gaieror:
+            print("\nHostname could not be resolved.")
+            sys.exit()
+        except socket.error:
+            print("\nCould not connect to server.")
+            sys.exit()
+
+    print("\n--- Scan Complete ---")
+
+if __name__ == "__main__":
+    scan_target(TARGET, PORTS)
